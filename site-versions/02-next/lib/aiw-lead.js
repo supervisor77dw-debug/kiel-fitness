@@ -15,12 +15,14 @@ const RESULTS = {
 };
 function result(code) { const [status,message]=RESULTS[code];return {status,body:{success:code==='delivery_success',code,message}}; }
 const version = value => typeof value==='string' && /^[^\u0000-\u0020\u007f-\u009f]{1,100}$/.test(value) && value.isWellFormed();
+// Freigegebene Eingaenge: NAS-Weg (Port 18444, beliebiger oeffentlicher Host) und Falkenstein (Funnel-Port 10000, nur dieser eine Host). Alles andere schlaegt geschlossen fehl.
+const FALKENSTEIN_EINGANG='we-pilot-fsn1.tail01a4a3.ts.net';
 function configuration(env) {
  if(env.AIW_LEAD_ENABLED!=='true'||!/^[a-f0-9]{64}$/.test(env.AIW_LEAD_TOKEN||'')||!version(env.AIW_PRIVACY_NOTICE_VERSION))return null;
  try {
   const url=new URL(env.AIW_LEAD_ENDPOINT);
   if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.pathname!=='/v1/website-submissions'||
-    (url.port&&url.port!=='18444')||url.hostname==='localhost'||url.hostname.endsWith('.localhost')||url.hostname.endsWith('.local')||/^[\d.]+$/.test(url.hostname)||url.hostname.includes(':')||!url.hostname.includes('.'))return null;
+    (url.port&&url.port!=='18444'&&!(url.port==='10000'&&url.hostname===FALKENSTEIN_EINGANG))||url.hostname==='localhost'||url.hostname.endsWith('.localhost')||url.hostname.endsWith('.local')||/^[\d.]+$/.test(url.hostname)||url.hostname.includes(':')||!url.hostname.includes('.'))return null;
   return {url:url.href,token:env.AIW_LEAD_TOKEN,privacyVersion:env.AIW_PRIVACY_NOTICE_VERSION,marketingVersion:env.AIW_MARKETING_NOTICE_VERSION};
  }catch{return null;}
 }

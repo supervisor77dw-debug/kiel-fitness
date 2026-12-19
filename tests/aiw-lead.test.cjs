@@ -68,6 +68,12 @@ test('handler passes only the Vercel-derived visitor IP to the adapter',async()=
  await handler({method:'POST',headers:{host:'site.example.invalid',origin:'https://site.example.invalid','content-type':'application/json','sec-fetch-site':'same-origin','x-vercel-forwarded-for':'198.51.100.4','x-forwarded-for':'1.2.3.4'},body:JSON.stringify(input())},res);
  assert.equal(res.code,200);assert.deepEqual(seen,[{besucherIp:'198.51.100.4'}]);
 });
+test('endpoint Falkenstein: Port 10000 nur fuer den freigegebenen Host, sonst geschlossen',async()=>{
+ const host='we-pilot-fsn1.tail01a4a3.ts.net',ok={...env,AIW_LEAD_ENDPOINT:`https://${host}:10000/v1/website-submissions`};let url;
+ await createAiwLeadAdapter({env:ok,fetchImpl:async u=>{url=u;return new Response('{}',{status:500});}})(lead());assert.equal(url,ok.AIW_LEAD_ENDPOINT);
+ for(const e of [`https://${host}:8443/v1/website-submissions`,`https://${host}:443/v1/website-submissions`,'https://anderer-host.ts.net:10000/v1/website-submissions','https://leads.dubai2025.synology.me:10000/v1/website-submissions']){let aufruf=0;
+  const r=await createAiwLeadAdapter({env:{...env,AIW_LEAD_ENDPOINT:e},fetchImpl:async()=>{aufruf++;}})(lead());if(!/:443\//.test(e))assert.equal(r.body.code,'delivery_not_configured');if(!/:443\//.test(e))assert.equal(aufruf,0);}
+});
 test('endpoint port: only the approved ingress port 18444 is accepted, every other port fails closed',async()=>{
  const ok={...env,AIW_LEAD_ENDPOINT:'https://leads.dubai2025.synology.me:18444/v1/website-submissions'};let url;
  await createAiwLeadAdapter({env:ok,fetchImpl:async u=>{url=u;return new Response('{}',{status:500});}})(lead());
