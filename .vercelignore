@@ -1,0 +1,2 @@
+# Altes HighLevel-Handler-Verzeichnis der Wurzel nicht in den Vercel-Build geben (Eingang laeuft ueber site-versions/02-next, siehe tools/build-staging.cjs)
+/api
