@@ -36,7 +36,7 @@ function validateContact(input) {
  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "Bitte gib eine g\u00fcltige E-Mail-Adresse ein.";
  const digits = phone.replace(/\D/g, "");
  const normalizedDigits = phone.startsWith("+") ? digits : phone.startsWith("00") ? digits.slice(2) : "49" + digits.replace(/^0/, "");
- if (!/^\+?[0-9 ()/.\-]+$/.test(phone) || digits.length < 6 || normalizedDigits.length > 15) {
+ if (!/^\+?[0-9 ()/.\-]+$/.test(phone) || digits.length < 6 || normalizedDigits.length > 15 || normalizedDigits.length < 7 || normalizedDigits[0] === "0") {
   errors.phone = "Bitte gib eine g\u00fcltige Telefonnummer ein.";
  }
  if (!Array.isArray(input.interests) || input.interests.length > INTERESTS.length || !input.interests.every(value => INTERESTS.includes(value))) {
@@ -107,7 +107,7 @@ function validateChildcareRequest(input) {
  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "Bitte gib eine gültige E-Mail-Adresse ein.";
  const digits = phone.replace(/\D/g, "");
  const normalizedDigits = phone.startsWith("+") ? digits : phone.startsWith("00") ? digits.slice(2) : "49" + digits.replace(/^0/, "");
- if (!/^\+?[0-9 ()/.\-]+$/.test(phone) || digits.length < 6 || normalizedDigits.length > 15) {
+ if (!/^\+?[0-9 ()/.\-]+$/.test(phone) || digits.length < 6 || normalizedDigits.length > 15 || normalizedDigits.length < 7 || normalizedDigits[0] === "0") {
   errors.phone = "Bitte gib eine gültige Telefonnummer ein.";
  }
  if (input.callbackRequested !== false && input.callbackRequested !== true) {
@@ -196,7 +196,7 @@ function validateFirmFitnessRequest(input) {
  else {
   const digits = phone.replace(/\D/g, "");
   const normalized = phone.startsWith("+") ? digits : phone.startsWith("00") ? digits.slice(2) : "49" + digits.replace(/^0/, "");
-  if (!/^\+?[0-9 ()/.\-]+$/.test(phone) || digits.length < 6 || normalized.length > 15) errors.phone = "Bitte gib eine gültige Telefonnummer ein.";
+  if (!/^\+?[0-9 ()/.\-]+$/.test(phone) || digits.length < 6 || normalized.length > 15 || normalized.length < 7 || normalized[0] === "0") errors.phone = "Bitte gib eine gültige Telefonnummer ein.";
  }
  const employeeSize = input.employeeSize ?? "";
  if (requestType === "employer_inquiry" && !["", "1-9", "10-49", "50-249", "250+"].includes(employeeSize)) {

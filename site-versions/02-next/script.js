@@ -390,7 +390,7 @@ if (contactForm) {
    const digits = field.value.replace(/\D/g, "");
    const value = field.value.trim();
    const normalized = value.startsWith("+") ? digits : value.startsWith("00") ? digits.slice(2) : "49" + digits.replace(/^0/, "");
-   if (!/^\+?[0-9 ()/.\-]+$/.test(value) || digits.length < 6 || normalized.length > 15) {
+   if (!/^\+?[0-9 ()/.\-]+$/.test(value) || digits.length < 6 || normalized.length > 15 || normalized.length < 7 || normalized[0] === "0") {
     field.setCustomValidity("Bitte gib eine g\u00fcltige Telefonnummer ein.");
    }
   }
