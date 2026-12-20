@@ -11,9 +11,13 @@ const RESULTS = {
  delivery_timeout: [504,'Die Bestätigung dauert zu lange. Deine Anfrage kann bereits gespeichert sein. Bitte wiederhole dieselbe Anfrage ohne Änderungen.'],
  validation_error: [400,'Bitte überprüfe deine Angaben und lade bei Bedarf das Formular erneut.'],
  idempotency_conflict: [409,'Diese Anfragekennung wurde bereits mit anderen Angaben verwendet. Bitte kontaktiere KIELS direkt.'],
- delivery_unavailable: [503,'Die Speicherung ist momentan nicht erreichbar. Deine Eingaben bleiben erhalten. Bitte versuche dieselbe Anfrage erneut.']
+ delivery_unavailable: [503,'Die Speicherung ist momentan nicht erreichbar. Deine Eingaben bleiben erhalten. Bitte versuche dieselbe Anfrage erneut.'],
+ delivery_parked: [200,'Vielen Dank. Deine Anfrage wurde bei KIELS gespeichert.']
 };
-function result(code) { const [status,message]=RESULTS[code];return {status,body:{success:code==='delivery_success',code,message}}; }
+// Ausweichspeicher: nur diese Ergebnisse (Eingang nicht erreichbar/Zeitueberschreitung/nicht verfuegbar) fuehren zum Parken.
+// Validierung, Kennungskonflikt und der Not-Aus (delivery_not_configured) werden nie geparkt.
+const PARKBAR=new Set(['delivery_failed','delivery_timeout','delivery_unavailable']);
+function result(code) { const [status,message]=RESULTS[code];return {status,body:{success:code==='delivery_success'||code==='delivery_parked',code,message}}; }
 const version = value => typeof value==='string' && /^[^\u0000-\u0020\u007f-\u009f]{1,100}$/.test(value) && value.isWellFormed();
 function configuration(env) {
  if(env.AIW_LEAD_ENABLED!=='true'||!/^[a-f0-9]{64}$/.test(env.AIW_LEAD_TOKEN||'')||!version(env.AIW_PRIVACY_NOTICE_VERSION))return null;
@@ -59,27 +63,36 @@ function besucherKennung(ip,token,now=new Date()) {
  const tagesSchluessel=createHmac('sha256',token).update('aiw-besucher-v1:'+now.toISOString().slice(0,10)).digest();
  return 'v1.'+createHmac('sha256',tagesSchluessel).update(ip).digest('base64url');
 }
-function createAiwLeadAdapter({env=process.env,fetchImpl=globalThis.fetch,timeoutMs=8000}={}) {
+// Ein Zustellversuch mit fertigem Koerper (gleicher Weg fuer die erste Zustellung und den Nachlauf aus dem Ausweichspeicher).
+async function post({config,body,ip=null,fetchImpl=globalThis.fetch,timeoutMs=8000}) {
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+ const headers={'Content-Type':'application/json','Accept':'application/json',Authorization:`Bearer ${config.token}`};
+ if(ip&&isIP(ip))headers['X-AIW-Besucher']=besucherKennung(ip,config.token);
+ try {
+  const response=await fetchImpl(config.url,{method:'POST',headers,
+   body,redirect:'error',cache:'no-store',signal:controller.signal});
+  if([200,201].includes(response.status)) {
+   const confirmation=await receipt(response);
+   return result(confirmation?.accepted===true&&Object.keys(confirmation).length===1?'delivery_success':'delivery_failed');
+  }
+  await response.body?.cancel();
+  if(response.status===409)return result('idempotency_conflict');
+  if([400,413,415,422].includes(response.status))return result('validation_error');
+  return result(response.status===503||response.status===429?'delivery_unavailable':'delivery_failed');
+ }catch{return result(controller.signal.aborted?'delivery_timeout':'delivery_failed');}
+ finally{clearTimeout(timer);}
+}
+function createAiwLeadAdapter({env=process.env,fetchImpl=globalThis.fetch,timeoutMs=8000,ausweich}={}) {
  if(!Number.isInteger(timeoutMs)||timeoutMs<1||timeoutMs>10000)throw new Error('INVALID_TIMEOUT');
+ // Ausweichspeicher nur, wenn ausdruecklich uebergeben oder per AIW_LEAD_FALLBACK=blob freigeschaltet (Standard: aus, Verhalten unveraendert).
+ if(ausweich===undefined)ausweich=require('./lead-ausweich').storeAusEnv(env);
  return async (lead,{besucherIp:ip=null}={})=>{
   const config=configuration(env);if(!config)return result('delivery_not_configured');
   let body;try{body=JSON.stringify(mapLeadSubmission(lead,config));}catch(e){return result(e.message==='CONSENT_NOT_CONFIGURED'?'delivery_not_configured':'validation_error');}
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
-  const headers={'Content-Type':'application/json','Accept':'application/json',Authorization:`Bearer ${config.token}`};
-  if(ip&&isIP(ip))headers['X-AIW-Besucher']=besucherKennung(ip,config.token);
-  try {
-   const response=await fetchImpl(config.url,{method:'POST',headers,
-    body,redirect:'error',cache:'no-store',signal:controller.signal});
-   if([200,201].includes(response.status)) {
-    const confirmation=await receipt(response);
-    return result(confirmation?.accepted===true&&Object.keys(confirmation).length===1?'delivery_success':'delivery_failed');
-   }
-   await response.body?.cancel();
-   if(response.status===409)return result('idempotency_conflict');
-   if([400,413,415,422].includes(response.status))return result('validation_error');
-   return result(response.status===503||response.status===429?'delivery_unavailable':'delivery_failed');
-  }catch{return result(controller.signal.aborted?'delivery_timeout':'delivery_failed');}
-  finally{clearTimeout(timer);}
+  const r=await post({config,body,ip,fetchImpl,timeoutMs});
+  if(!ausweich||!PARKBAR.has(r.body.code))return r;
+  // erst dauerhaft speichern, dann bestaetigen; gelingt auch das nicht, bleibt es beim ehrlichen Fehler fuer den Besucher
+  try{await ausweich.put(lead.submissionId,body);return result('delivery_parked');}catch{return r;}
  };
 }
-module.exports={createAiwLeadAdapter,mapLeadSubmission,besucherIp,besucherKennung};
+module.exports={createAiwLeadAdapter,mapLeadSubmission,besucherIp,besucherKennung,configuration,post,result};

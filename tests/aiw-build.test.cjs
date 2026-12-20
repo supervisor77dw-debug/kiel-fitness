@@ -13,11 +13,14 @@ test('Vercel build packages the active AIW handler without HighLevel routes, cod
   assert.equal(JSON.parse(fs.readFileSync(path.join(fn,'.vc-config.json'))).runtime,'nodejs22.x');
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(fn,'.vc-config.json'))).regions,['fra1']);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root,'vercel.json'))).regions,['fra1']);
-  assert.deepEqual(fs.readdirSync(path.join(output,'functions','api')),['contact.func']);
-  assert.deepEqual(fs.readdirSync(path.join(fn,'lib')).sort(),['aiw-lead.js','contact.js']);
+  assert.deepEqual(fs.readdirSync(path.join(output,'functions','api')).sort(),['contact.func','lead-nachlauf.func']);
+  assert.deepEqual(fs.readdirSync(path.join(fn,'lib')).sort(),['aiw-lead.js','contact.js','lead-ausweich.js']);
+  const nf=path.join(output,'functions','api','lead-nachlauf.func');
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(nf,'.vc-config.json'))).regions,['fra1']);assert.deepEqual(fs.readdirSync(path.join(nf,'lib')).sort(),['aiw-lead.js','durchlauf-attrappe.js','lead-ausweich.js']);
+  assert.equal(typeof require(path.join(nf,'entry.cjs')),'function');
   assert.equal(typeof require(path.join(fn,'entry.cjs')),'function');
   const routes=JSON.parse(fs.readFileSync(path.join(output,'config.json'))).routes;
-  assert.equal(routes.some(r=>r.src==='/api/contact'),true);assert.equal(JSON.stringify(routes).includes('highlevel'),false);
+  assert.equal(routes.some(r=>r.src==='/api/contact'),true);assert.equal(routes.some(r=>r.src==='/api/lead-nachlauf'),true);assert.equal(JSON.stringify(routes).includes('highlevel'),false);
   const robots=routes.find(r=>r.headers?.['X-Robots-Tag']);
   assert.deepEqual(robots.missing,[{type:'host',value:'www.kiel-fitness.de'}]);assert.equal(robots.continue,true);
   assert.equal(routes.find(r=>r.has?.[0]?.value==='kiel-fitness.de').headers.Location,'https://www.kiel-fitness.de/$1');

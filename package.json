@@ -1,0 +1,8 @@
+{
+  "name": "kiel-fitness-site",
+  "private": true,
+  "description": "Nur Abhaengigkeit des Ausweichspeichers fuer bestaetigte Website-Anfragen (Vercel Blob). Die Seite selbst hat keinen Build-Schritt mit Paketen.",
+  "dependencies": {
+    "@vercel/blob": "3.0.0"
+  }
+}
