@@ -1,7 +1,12 @@
 const { validateContact, MAX_BODY_BYTES } = require("../lib/contact");
 const { createAiwLeadAdapter, besucherIp } = require("../lib/aiw-lead");
 
-function createContactHandler({ submitLead, requireReceipt = submitLead === undefined, env = process.env } = {}) {
+// Spur je Zustellversuch, ohne Personendaten: nur Kurzkennung (8 Zeichen der Anfragekennung), Ergebniscode, Status, Dauer.
+// Ohne diese Zeile bliebe eine nicht bestaetigte Anfrage serverseitig unsichtbar (stiller Verlust, sobald der Besucher die Seite verlaesst).
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const defaultLog = line => console.log(JSON.stringify(line));
+
+function createContactHandler({ submitLead, requireReceipt = submitLead === undefined, env = process.env, log = defaultLog, now = Date.now } = {}) {
  submitLead ??= createAiwLeadAdapter();
  return async function contact(req, res) {
  res.setHeader("Cache-Control", "no-store");
@@ -62,8 +67,11 @@ function createContactHandler({ submitLead, requireReceipt = submitLead === unde
    errors: result.errors
   });
  }
+ const started = now();
  const delivery = await submitLead({...result.lead, ...(requireReceipt ? {submittedAt:input.submittedAt} : {})}, { besucherIp: besucherIp(req, env) });
- return reply(delivery.status, delivery.body);
+ const ref = requireReceipt && UUID.test(input.submissionId) ? input.submissionId.slice(0, 8) : null;
+ try { log({ ev: "kiels_lead_delivery", ok: delivery.body?.success === true, ref, code: delivery.body?.code, status: delivery.status, ms: now() - started }); } catch { /* Protokoll darf die Antwort nie veraendern */ }
+ return reply(delivery.status, delivery.body?.success === true && ref ? { ...delivery.body, reference: ref } : delivery.body);
  };
 }
 
