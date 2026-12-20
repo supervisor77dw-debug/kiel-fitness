@@ -5,13 +5,13 @@ const TOPICS = { trial: 'trial', membership: 'membership', courses: 'classes', h
 const CONTEXT = ['requestType','sourcePage','companyName','location','employeeSize','existingOffer','campaignId','privacyAccepted',
  'leadSource','leadSourceDetail','utmSource','utmMedium','utmCampaign','utmContent','utmTerm','landingPage','referrer','gclid','fbclid'];
 const RESULTS = {
- delivery_not_configured: [503,'Der Formularversand ist momentan nicht verfügbar. Bitte kontaktiere KIELS telefonisch oder per E-Mail.'],
+ delivery_not_configured: [503,'Der Formularversand ist momentan nicht verfügbar. Bitte kontaktiere KIELS telefonisch unter 0431 54020 oder per E-Mail an mail@kiel-fitness.de.'],
  delivery_success: [200,'Vielen Dank. Deine Anfrage wurde bei KIELS gespeichert.'],
- delivery_failed: [502,'Die Speicherung konnte nicht bestätigt werden. Deine Eingaben bleiben erhalten. Bitte versuche dieselbe Anfrage erneut.'],
- delivery_timeout: [504,'Die Bestätigung dauert zu lange. Deine Anfrage kann bereits gespeichert sein. Bitte wiederhole dieselbe Anfrage ohne Änderungen.'],
+ delivery_failed: [502,'Die Speicherung konnte nicht bestätigt werden. Deine Eingaben bleiben erhalten. Bitte versuche dieselbe Anfrage erneut. Du erreichst KIELS auch telefonisch unter 0431 54020 oder per E-Mail an mail@kiel-fitness.de.'],
+ delivery_timeout: [504,'Die Bestätigung dauert zu lange. Deine Anfrage kann bereits gespeichert sein. Bitte wiederhole dieselbe Anfrage ohne Änderungen. Du erreichst KIELS auch telefonisch unter 0431 54020 oder per E-Mail an mail@kiel-fitness.de.'],
  validation_error: [400,'Bitte überprüfe deine Angaben und lade bei Bedarf das Formular erneut.'],
- idempotency_conflict: [409,'Diese Anfragekennung wurde bereits mit anderen Angaben verwendet. Bitte kontaktiere KIELS direkt.'],
- delivery_unavailable: [503,'Die Speicherung ist momentan nicht erreichbar. Deine Eingaben bleiben erhalten. Bitte versuche dieselbe Anfrage erneut.']
+ idempotency_conflict: [409,'Diese Anfragekennung wurde bereits mit anderen Angaben verwendet. Bitte kontaktiere KIELS direkt: telefonisch unter 0431 54020 oder per E-Mail an mail@kiel-fitness.de.'],
+ delivery_unavailable: [503,'Die Speicherung ist momentan nicht erreichbar. Deine Eingaben bleiben erhalten. Bitte versuche dieselbe Anfrage erneut. Du erreichst KIELS auch telefonisch unter 0431 54020 oder per E-Mail an mail@kiel-fitness.de.']
 };
 function result(code) { const [status,message]=RESULTS[code];return {status,body:{success:code==='delivery_success',code,message}}; }
 const version = value => typeof value==='string' && /^[^\u0000-\u0020\u007f-\u009f]{1,100}$/.test(value) && value.isWellFormed();
