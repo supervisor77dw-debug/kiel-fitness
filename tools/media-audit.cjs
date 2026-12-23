@@ -6,7 +6,7 @@ const { execFileSync } = require("node:child_process");
 const root = path.resolve(__dirname, "..");
 const nextRoot = path.join(root, "site-versions", "02-next");
 const sharedRoot = path.join(root, "site-versions", "shared");
-const mediaExtension = /\.(?:avif|gif|ico|jpe?g|pdf|png|svg|webp)(?:$|[?#])/i;
+const mediaExtension = /\.(?:avif|gif|ico|jpe?g|netz|pdf|png|svg|webp)(?:$|[?#])/i;
 
 function normalizeReference(reference) {
  const value = reference.trim();
@@ -122,6 +122,7 @@ function validSignature(filename) {
  if (extension === ".ico") return buffer.length >= 4 && buffer[0] === 0 && buffer[1] === 0 && buffer[2] === 1 && buffer[3] === 0;
  if (extension === ".avif") return buffer.length >= 12 && buffer.toString("ascii", 4, 12).includes("ftyp");
  if (extension === ".pdf") return buffer.length >= 5 && buffer.toString("ascii", 0, 5) === "%PDF-";
+ if (extension === ".netz") return buffer.length >= 20 && buffer.length === 2 * (10 + 3 * (buffer.readUInt16LE(0) + buffer.readUInt16LE(2) + buffer.readUInt16LE(4)));
  return false;
 }
 

@@ -109,7 +109,7 @@ test("authentic homepage studio image is served from the optimized local WebP as
 
 test("approved round-one and location images use responsive local derivatives", async () => {
  const pages = {
-  "index.html": ["assets/basti/kiels-basti-bistro-IMG_4444-800.webp", "assets/basti/kiels-basti-bistro-IMG_4444-1200.webp"],
+  "index.html": ["assets/start/tresen-800.webp", "assets/start/tresen-1400.webp"],
   "fitness.html": ["assets/areas/free-weights-768.webp", "assets/areas/free-weights-1536.webp"],
   "kurse.html": ["assets/areas/course-spinning-800.webp", "assets/areas/course-spinning-1600.webp"],
   "wellness.html": ["assets/areas/wellness-terrace-724.webp", "assets/areas/wellness-terrace-1448.webp"],

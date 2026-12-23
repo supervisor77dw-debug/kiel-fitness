@@ -312,14 +312,15 @@ test("homepage and primary service pages use the approved responsive imagery", (
  assert.match(trustBlock, /4,7 von 5 bei Google, 183 Bewertungen/);
  assert.match(trustBlock, /Stand: 05\.10\.2026/);
  assert.match(home, /So fühlt sich KIELS an\./);
- assert.equal((home.match(/class="goal-card"/g) || []).length, 4);
+ assert.equal((home.match(/<a class="ziel(?: gross)?"/g) || []).length, 4);
  assert.doesNotMatch(home, /Training trotz Familie|Rectangle%20370\.png/);
  const bistroIndex = home.indexOf('id="bistro-lounge"');
  const extrasIndex = home.indexOf('id="extras-title"');
  const openingIndex = home.indexOf('id="opening-title"');
  assert.ok(extrasIndex >= 0 && extrasIndex < bistroIndex && bistroIndex < openingIndex);
  assert.match(home, /href="#bistro-lounge">Bistro &amp; Lounge ansehen/);
- assert.match(home, /src="assets\/basti\/kiels-basti-bistro-IMG_4444-800\.webp"[^>]*srcset="[^"]*kiels-basti-bistro-IMG_4444-1200\.webp 1200w"[^>]*alt="Zwei Personen sitzen mit Getränken im Gespräch in der KIELS Bistro-Lounge"[^>]*loading="lazy"[^>]*width="1200" height="900"/);
+ assert.match(home, /src="assets\/start\/tresen-800\.webp"[^>]*srcset="[^"]*tresen-1400\.webp 1400w"[^>]*alt="[^"]+"[^>]*loading="lazy"/);
+ assert.doesNotMatch(home, /kiels-basti-bistro-IMG_4444/);
  assert.doesNotMatch(home, /Bistro im Wellnessbereich|href="wellness\.html">Bistro/);
  const wellness = fs.readFileSync(path.join(next, "wellness.html"), "utf8");
  assert.match(wellness, /Bistro &amp; Lounge findest du direkt beim Empfang/);
@@ -345,10 +346,7 @@ test("homepage and primary service pages use the approved responsive imagery", (
  assert.match(wellness, /wellness-mixed-sauna-800\.webp/);
  assert.match(wellness, /wellness-women-sauna-800\.webp/);
  const assets = [
-  "home-reception-800.webp", "home-reception-1600.webp",
-  "home-training-800.webp", "home-training-1600.webp",
   "home-relaxation-800.webp", "home-relaxation-1600.webp",
-  "home-wellness-800.webp", "home-wellness-1600.webp",
   "keiser-circuit-800.webp", "keiser-circuit-1600.webp",
   "functional-fitness-768.webp", "functional-fitness-1536.webp",
   "free-weights-768.webp", "free-weights-1536.webp",
@@ -370,7 +368,6 @@ test("homepage and primary service pages use the approved responsive imagery", (
   assert.match(references, new RegExp(`assets/areas/${asset.replace(".", "\\.")}`));
  }
  const bastiAssets = [
-  "kiels-basti-bistro-IMG_4444-800.webp", "kiels-basti-bistro-IMG_4444-1200.webp",
   "kiels-basti-cardio-IMG_4430-800.webp", "kiels-basti-cardio-IMG_4430-1200.webp",
   "kiels-basti-personal-training-20261015-800.webp",
   "kiels-basti-personal-training-20261015-1200.webp"
@@ -381,8 +378,8 @@ test("homepage and primary service pages use the approved responsive imagery", (
   assert.equal(fs.readFileSync(file).toString("ascii", 8, 12), "WEBP", `${asset} is WebP`);
   assert.match(references, new RegExp(`assets/basti/${asset.replace(".", "\\.")}`));
  }
- assert.equal((references.match(/srcset="assets\/areas\//g) || []).length, 16);
- assert.equal((references.match(/srcset="assets\/basti\//g) || []).length, 3);
+ assert.equal((references.match(/srcset="assets\/areas\//g) || []).length, 13);
+ assert.equal((references.match(/srcset="assets\/basti\//g) || []).length, 2);
  assert.doesNotMatch(home + fitness, /bistro-coffee-|training-floor-|fitness-main\.png/);
  assert.doesNotMatch(references, /KI-retuschiert|KI-generiert|optimiert-v01|ki-bearbeitung|ki-retusche/i);
 });
