@@ -30,7 +30,7 @@
 /* ---- Stellen im Foto: Der Ring sitzt auf dem echten Ort ---- */
 .punkt { position: absolute; z-index: 2; top: 0; left: 0; display: inline-flex; align-items: center; gap: 11px; min-height: 44px; padding: 0 17px 0 15px; border: 0; border-radius: 22px; background: rgba(7,23,32,.86); color: var(--white); font: inherit; font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; cursor: pointer; opacity: 0; visibility: hidden; transition: background-color .16s; }
 .punkt.da { opacity: 1; visibility: visible; transition: opacity .3s, background-color .16s; }
-.punkt::before { content: ""; flex: 0 0 14px; height: 14px; border: 3px solid var(--yellow); border-radius: 50%; transition: background-color .16s; }
+.punkt::before { content: ""; flex: 0 0 14px; width: 14px; height: 14px; border: 3px solid var(--yellow); border-radius: 50%; transition: background-color .16s; }
 .punkt.nach-links { flex-direction: row-reverse; padding: 0 15px 0 17px; }
 .punkt:hover, .punkt:focus-visible { background: var(--navy); }
 .punkt:hover::before, .punkt:focus-visible::before { background: var(--yellow); }
@@ -51,7 +51,7 @@
 .tafel-knoepfe { display: flex; flex-wrap: wrap; gap: 10px; }
 .tafel-knoepfe .button { padding-inline: 16px; gap: 10px; font-family: inherit; cursor: pointer; }
 .tafel-ende { position: absolute; top: calc(var(--header-offset, 88px) + 16px); right: var(--rand); display: inline-flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: rgba(7,23,32,.86); color: var(--white); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
-.tafel-ende::after { content: ""; flex: 0 0 13px; height: 13px; background: linear-gradient(45deg, transparent 44%, currentColor 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, currentColor 44% 56%, transparent 56%); }
+.tafel-ende::after { content: ""; flex: 0 0 13px; width: 13px; height: 13px; background: linear-gradient(45deg, transparent 44%, currentColor 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, currentColor 44% 56%, transparent 56%); }
 .tafel-ende:hover { background: var(--navy); color: var(--yellow); }
 @media (prefers-reduced-motion: no-preference) { .im-rundgang .tafel-feld { animation: tafel-auf .36s cubic-bezier(.2,.7,.2,1); } }
 @keyframes tafel-auf { from { opacity: 0; transform: translateY(28px); } }
