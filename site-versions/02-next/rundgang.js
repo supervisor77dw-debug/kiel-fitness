@@ -64,7 +64,7 @@
         const quer = r.img.naturalWidth > r.img.naturalHeight;
         await T.laden(r.name, { foto: r.img, netz: r.netz, mitte: quer ? r.img.naturalWidth / r.img.naturalHeight * r.hoehe / 3200 : r.mitte });
         r.punkt.k = T.tiefe(r.name, r.punkt.u, r.punkt.v);
-        if (!i) { const u = T.raeume.get(r.name).mass.bis - .0005; rand = Array.from({ length: 21 }, (_, n) => ({ u, v: n / 20, k: T.tiefe(r.name, u, Math.min(n / 20, .999)) })); }
+        if (!i) { const bis = T.raeume.get(r.name).mass.bis - .0005; rand = [bis, Math.min(bis, .9308)].map(u => Array.from({ length: 21 }, (_, n) => ({ u, v: n / 20, k: T.tiefe(r.name, u, Math.min(n / 20, .999)) }))); }
       }
       return true;
     })().catch(() => { r.laedt = null; if (fahrt?.nach === i) fahrt = null; return false; }).finally(anstossen);
@@ -96,8 +96,10 @@
     let mx = misch(ruhe.mx, B / 2, e);
     const my = misch(ruhe.my, offen / 2, e);
     kam.sx = mx - nah.mx; kam.sy = my - nah.my;
-    /* Der rechte Bildrand bleibt immer außerhalb des Bildschirms */
-    const fehlt = B + 2 - Math.min(...rand.map(p => T.punkt("empfang", kam, p)).filter(q => q && q.y > -40 && q.y < offen + 40).map(q => q.x));
+    /* Der rechte Bildrand bleibt immer außerhalb des Bildschirms. Der Türrahmen folgt ihm gleich zu Beginn: Der Aufsteller
+       daneben zieht vorbei, solange er klein und scharf ist, statt vergrößert neben der Tür zu stehen */
+    const innen = kante => B + 2 - Math.min(...kante.map(p => T.punkt("empfang", kam, p)).filter(q => q && q.y > -40 && q.y < offen + 40).map(q => q.x));
+    const fehlt = Math.max(innen(rand[0]), innen(rand[1]) * weich(begrenzt(t / .3)) || 0);
     if (fehlt > 0 && fehlt < B) { kam.sx += fehlt; mx += fehlt * (1 - d); }
     /* Der nächste Raum liegt genau hinter der Öffnung und füllt sie bis zu ihrem linken Rand */
     const s = nah.anteil / durch * 1.01;
@@ -137,8 +139,8 @@
     for (const r of raeume) {
       const p = r.punkt, dran = r.i === gezeigt && !fahrt && ort === gezeigt;
       let q = dran && (bild ? T.punkt(r.name, bild.kamera, p) : imStandbild(r));
-      if (q) {
-        const links = q.x - 22 + p.breite > B - 12, x = begrenzt(links ? q.x + 22 - p.breite : q.x - 22, 10, B - p.breite - 10);
+      if (q) {                                                     // am Empfang steht rechts der Aufsteller: Beschriftung immer links vom Ring
+        const links = !r.i || q.x - 22 + p.breite > B - 12, x = begrenzt(links ? q.x + 22 - p.breite : q.x - 22, 10, B - p.breite - 10);
         const y = !imRundgang && hochkant.matches ? begrenzt(q.y - 22, textUnten + 14, Math.max(textUnten + 14, fussOben - 58)) : q.y - 22;     // nie über Text oder Knöpfen
         p.a.classList.toggle("nach-links", links);
         p.a.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
