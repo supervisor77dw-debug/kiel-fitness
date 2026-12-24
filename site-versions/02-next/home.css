@@ -1207,7 +1207,8 @@ small, .hours-note, .tour-note, .image-label, .review-quote figcaption, .review-
 body[data-page="kurse"] .course-jumps-wrap { position: sticky; top: var(--header-offset, var(--header-height, 0px)); z-index: 8; width: 100%; padding-inline: max(20px, calc((100% - 1240px) / 2)); background: rgba(7,23,32,.92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-block: 1px solid var(--line); }
 body[data-page="kurse"] .course-jumps { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0; padding-block: 8px; }
 body[data-page="kurse"] .course-jumps::-webkit-scrollbar { display: none; }
-body[data-page="kurse"] .course-jumps .button { flex: 0 0 auto; min-height: var(--d-ziel); }
+body[data-page="kurse"] .course-jumps .button { flex: 0 0 auto; min-height: var(--d-ziel); color: var(--white); }   /* die Leiste ist dunkel: helle Schrift */
+body[data-page="kurse"] .course-jumps .button:hover { color: var(--light-text); }   /* beim Ueberfahren wird der Knopf hell: dunkle Schrift */
 
 /* Ziele als Kachelraster (C): eine grosse Kachel, drei kleinere; Karten dunkel wie die Marke */
 .goal-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
