@@ -318,23 +318,53 @@ document.querySelectorAll("[data-review-carousel]").forEach(carousel => {
 });
 
 const courseJumps = document.querySelector(".course-jumps");
-if (courseJumps && "IntersectionObserver" in window) {
+if (courseJumps) {
  const links = [...courseJumps.querySelectorAll('a[href^="#"]')];
- const targets = links.map(link => document.getElementById(decodeURIComponent(link.hash.slice(1)))).filter(Boolean);
- const updateCurrentCourse = entries => {
-  const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-  if (!visible.length) return;
-  const currentId = visible[0].target.id;
-  links.forEach(link => {
-   if (link.hash === `#${currentId}`) link.setAttribute("aria-current", "location");
+ const worlds = links.map(link => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+ const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+ let current = -1;
+ let revealed = "";
+ let frame = 0;
+ let rest = 0;
+ // Markiert ist die Kurswelt, die unter der klebenden Leiste am meisten Platz fuellt; ist keine zu sehen, auch keine.
+ // Hoechstens 600 px: Die kuerzeste Kurswelt ist knapp 700 px hoch und muss nach einem Klick auch auf sehr hohen Fenstern die aktuelle sein.
+ const markCurrentCourse = () => {
+  frame = 0;
+  const bar = courseJumps.getBoundingClientRect().bottom;
+  const middle = bar + Math.min((window.innerHeight - bar) / 2, 600);
+  let visible = -1;
+  worlds.forEach((world, index) => {
+   const { top, bottom } = world.getBoundingClientRect();
+   if (top < middle && bottom > bar) visible = index;
+  });
+  if (visible === current) return;
+  current = visible;
+  links.forEach((link, index) => {
+   if (index === current) link.setAttribute("aria-current", "location");
    else link.removeAttribute("aria-current");
   });
  };
- const courseObserver = new IntersectionObserver(updateCurrentCourse, {
-  rootMargin: "-112px 0px -68% 0px",
-  threshold: 0
- });
- targets.forEach(target => courseObserver.observe(target));
+ // Schmale Leiste: Erst wenn die Seite ruht, gleitet nur die Leiste zum markierten Knopf. Ein sichtbarer Tastaturfokus bleibt im Bild.
+ const revealCurrentCourse = () => {
+  const position = `${current}/${courseJumps.clientWidth}`;
+  if (current < 0 || position === revealed || courseJumps.querySelector(":focus-visible")) return;
+  revealed = position;
+  const bar = courseJumps.getBoundingClientRect();
+  const button = links[current].getBoundingClientRect();
+  if (button.left >= bar.left && button.right <= bar.right) return;
+  courseJumps.scrollTo({
+   left: courseJumps.scrollLeft + button.left - bar.left - Math.max(0, (bar.width - button.width) / 2),
+   behavior: calm.matches ? "auto" : "smooth"
+  });
+ };
+ const followPage = () => {
+  if (!frame) frame = window.requestAnimationFrame(markCurrentCourse);
+  window.clearTimeout(rest);
+  rest = window.setTimeout(revealCurrentCourse, 120);
+ };
+ window.addEventListener("scroll", followPage, { passive: true });
+ window.addEventListener("resize", followPage, { passive: true });
+ followPage();
 }
 
 const contactForm = document.querySelector("[data-contact-form]");
