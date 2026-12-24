@@ -157,7 +157,16 @@ document.querySelectorAll("[data-review-carousel]").forEach(carousel => {
  }
 
  function moveTo(index, animated = true) {
-  currentIndex = index;
+  // Schnelles Blättern: Bevor dem Band die Karten ausgehen, rückt es auch mitten in der Bewegung um eine ganze Runde. Im Bild bleiben dieselben Karten, soweit das Band reicht.
+  const last = visibleCount + slides.length;
+  const lap = index < 0 ? slides.length : index > last ? -slides.length : 0;
+  if (lap) {
+   const left = new DOMMatrixReadOnly(getComputedStyle(track).transform).m41 + offsetFor(currentIndex) - offsetFor(currentIndex + lap);
+   settleLoop();
+   track.style.transform = `translate3d(${Math.max(-offsetFor(last), Math.min(-offsetFor(0), left))}px,0,0)`;
+   track.getBoundingClientRect(); // Neue Lage sofort übernehmen, sonst animiert der Browser den Sprung.
+  }
+  currentIndex = index + lap;
   transitioning = animated && !reducedMotion.matches;
   setTrackPosition(transitioning);
   updateStatus();
@@ -201,7 +210,7 @@ document.querySelectorAll("[data-review-carousel]").forEach(carousel => {
   for (let index = slides.length - visibleCount; index < slides.length; index++) {
    const clone = slides[index].cloneNode(true);
    clones.push(clone);
-   track.prepend(clone);
+   slides[0].before(clone);
   }
   for (let index = 0; index < visibleCount; index++) {
    const clone = slides[index].cloneNode(true);

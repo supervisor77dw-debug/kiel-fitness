@@ -35,6 +35,7 @@ function karussell(karten) {
   querySelector(auswahl) { return this.querySelectorAll(auswahl)[0] ?? null; }
   append(kind) { this.kinder.push(kind); if (kind instanceof Element) kind.eltern = this; }
   prepend(kind) { this.kinder.unshift(kind); kind.eltern = this; }
+  before(kind) { this.eltern.kinder.splice(this.eltern.kinder.indexOf(this), 0, kind); kind.eltern = this.eltern; }
   remove() { this.eltern.kinder = this.eltern.kinder.filter(kind => kind !== this); this.eltern = null; }
   cloneNode() {
    const kopie = new Element(this.name, { ...this.attribute });
@@ -49,10 +50,7 @@ function karussell(karten) {
   focus() { if (this.isConnected && !this.closest("[inert]")) fokus = this; }
   showModal() { this.open = true; }
   close() { this.open = false; this.sende("close"); }
-  getBoundingClientRect() {
-   if (this !== band) return { left: band.getBoundingClientRect().left + band.children.indexOf(this) * BREITE };
-   return { left: Number(/translate3d\((-?[\d.]+)px/.exec(this.style.transform || "")?.[1] ?? 0) };
-  }
+  getBoundingClientRect() { return { left: ort() + (this === band ? 0 : band.children.indexOf(this) * BREITE) }; }
  }
  const body = new Element("body");
  let offen = body;
@@ -72,6 +70,17 @@ function karussell(karten) {
  let nummer = 0;
  let messen = null;
  const uhren = new Map();
+ // Wie im Browser: Eine neue Position zählt erst beim nächsten Messen. Ohne Übergang springt das Band dorthin, mit Übergang läuft es und wird dabei langsamer.
+ let fahrt = { von: 0, nach: 0, seit: 0, dauer: 0 };
+ function ort() {
+  const zeit = fahrt.dauer ? Math.min(1, (jetzt - fahrt.seit) / fahrt.dauer) : 1;
+  const hier = fahrt.von + (fahrt.nach - fahrt.von) * (1 - (1 - zeit) ** 3);
+  const nach = Number(/translate3d\((-?[\d.]+)px/.exec(band.style.transform || "")?.[1] ?? 0);
+  const dauer = Number(/ (\d+)ms/.exec(band.style.transition || "")?.[1] ?? 0);
+  if (nach === fahrt.nach && (dauer || !fahrt.dauer)) return hier;
+  fahrt = { von: hier, nach, seit: jetzt, dauer };
+  return dauer ? hier : nach;
+ }
  const window = {
   matchMedia: () => ({ matches: false, addEventListener() {} }),
   setTimeout(tun, dauer) { uhren.set(++nummer, { tun, zeit: jetzt + dauer }); return nummer; },
@@ -86,7 +95,8 @@ function karussell(karten) {
  };
  vm.runInNewContext(skript, {
   window, document, ResizeObserver: window.ResizeObserver, Date: { now: () => jetzt },
-  getComputedStyle: () => ({ getPropertyValue: () => String(karten) })
+  getComputedStyle: () => ({ transform: String(ort()), getPropertyValue: () => String(karten) }),
+  DOMMatrixReadOnly: class { constructor(transform) { this.m41 = Number(transform); } }
  });
 
  const viewport = body.querySelector("[data-review-viewport]");
@@ -104,13 +114,20 @@ function karussell(karten) {
   erreichbar: () => band.children.filter(karte => !karte.inert && karte.getAttribute("aria-hidden") !== "true"),
   knopfImBild: () => imBild().map(karte => karte.querySelector("[data-review-read-full]")).find(Boolean) ?? null,
   hatFokus: element => document.activeElement === element,
+  // Auch angeschnittene Karten. Der Ort zählt auf der Endlosrunde, unabhängig davon, ob Original oder Kopie zu sehen ist.
+  sicht() {
+   const zu = band.children.map(karte => ({ wer: karte.querySelector("cite").textContent, links: karte.getBoundingClientRect().left })).filter(({ links }) => links > -BREITE && links < karten * BREITE);
+   return { namen: zu.map(({ wer }) => wer), voll: zu.length > 0 && zu[0].links <= 0 && zu.at(-1).links >= (karten - 1) * BREITE, ort: zu.length ? NAMEN.indexOf(zu[0].wer) * BREITE - zu[0].links : NaN };
+  },
   vergehe(dauer) {
+   ort();
    for (const ende = jetzt + dauer; ; ) {
     const [id, uhr] = [...uhren].filter(([, { zeit }]) => zeit <= ende).sort((a, b) => a[1].zeit - b[1].zeit)[0] || [];
     if (!uhr) { jetzt = ende; return; }
     uhren.delete(id);
     jetzt = uhr.zeit;
     uhr.tun();
+    ort();
    }
   },
   klicke(element) {
@@ -121,8 +138,9 @@ function karussell(karten) {
   taste(key) { document.activeElement.sende("keydown", { key }); },
   blaettere(merkmal) { k.klicke(body.querySelector(merkmal)); },
   geheZu(stand) { while (k.stand() !== stand) { k.blaettere("[data-review-next]"); k.vergehe(900); } },
-  drehe(anzahl) { karten = anzahl; messen(); }
+  drehe(anzahl) { karten = anzahl; messen(); ort(); }
  };
+ ort(); // erstes Bild nach dem Laden
  return k;
 }
 
@@ -193,4 +211,61 @@ test("closing a review whose card left the view after rotating the device keeps 
  assert.equal(k.knopfImBild(), null);
  k.dialog.close();
  assert.ok(k.hatFokus(k.viewport), "focus left the carousel");
+});
+const reihe = (erste, anzahl) => Array.from({ length: anzahl }, (_, platz) => NAMEN[((erste + platz) % 6 + 6) % 6]);
+for (const karten of [3, 2]) {
+ test(`going back from 1 / 6 slides in the last review (${karten} in view)`, () => {
+  const k = karussell(karten);
+  k.blaettere("[data-review-previous]");
+  k.vergehe(100);
+  assert.deepEqual(k.sicht().namen, reihe(5, karten + 1));
+ });
+}
+for (const karten of [3, 2, 1]) for (const [wort, merkmal, vor] of [["forwards", "[data-review-next]", 1], ["backwards", "[data-review-previous]", -1]]) {
+ test(`fast paging ${wort} always shows neighbouring reviews without a gap or a jump (${karten} in view)`, () => {
+  const k = karussell(karten);
+  let vorher = k.sicht().ort;
+  const schau = wann => {
+   const { namen, voll, ort } = k.sicht();
+   const weg = (((ort - vorher) * vor) % (6 * BREITE) + 6 * BREITE) % (6 * BREITE);
+   assert.ok(voll, `gap ${wann}: ${namen.join(", ") || "nothing"} in view`);
+   assert.deepEqual(namen, reihe(NAMEN.indexOf(namen[0]), namen.length), `wrong order ${wann}`);
+   assert.ok(weg < BREITE || weg > 6 * BREITE - 0.001, `the picture jumps by ${(weg / BREITE).toFixed(1)} cards ${wann}`);
+   vorher = ort;
+  };
+  for (let klick = 1; klick <= 20; klick++) {
+   k.blaettere(merkmal);
+   schau(`right after click ${klick}`);
+   for (let bild = 1; bild <= 4; bild++) { k.vergehe(30); schau(`${bild * 30} ms after click ${klick}`); }
+  }
+  k.vergehe(900);
+  assert.equal(k.stand(), vor > 0 ? "3 / 6" : "5 / 6");
+  assert.deepEqual(k.sicht().namen, reihe(vor > 0 ? 2 : 4, karten));
+  assert.deepEqual(k.erreichbar().map(k.platz), k.imBild().map(k.platz));
+ });
+}
+for (const [taste, stand] of [["ArrowRight", "5 / 6"], ["ArrowLeft", "3 / 6"]]) {
+ test(`holding ${taste} down keeps the carousel working`, () => {
+  const k = karussell(3);
+  k.viewport.focus();
+  for (let mal = 1; mal <= 40; mal++) {
+   k.taste(taste);
+   k.vergehe(33);
+   assert.ok(k.sicht().voll, `gap after ${mal} repeats: ${k.sicht().namen.join(", ") || "nothing"} in view`);
+  }
+  k.vergehe(900);
+  assert.equal(k.stand(), stand);
+  assert.deepEqual(k.sicht().namen, reihe(Number.parseInt(stand, 10) - 1, 3));
+ });
+}
+test("keyboard focus stays on the visible review button when the wrap is crossed quickly", () => {
+ const k = karussell(3);
+ k.geheZu("6 / 6");
+ k.knopfImBild().focus();
+ k.taste("ArrowRight");
+ k.vergehe(33);
+ k.taste("ArrowRight");
+ k.vergehe(900);
+ assert.equal(k.stand(), "2 / 6");
+ assert.ok(k.hatFokus(k.knopfImBild()), "focus is not on the visible button");
 });
