@@ -114,6 +114,7 @@ document.querySelectorAll("[data-review-carousel]").forEach(carousel => {
  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
  const realIndex = () => ((currentIndex - visibleCount) % slides.length + slides.length) % slides.length;
  const offsetFor = index => track.children[index].getBoundingClientRect().left - track.getBoundingClientRect().left;
+ slides.forEach((slide, index) => slide.setAttribute("aria-label", `${index + 1} von ${slides.length}`));
 
  function setTrackPosition(animated) {
   track.style.transition = animated && !reducedMotion.matches ? "transform 700ms cubic-bezier(.22,.61,.36,1)" : "none";
@@ -125,17 +126,24 @@ document.querySelectorAll("[data-review-carousel]").forEach(carousel => {
   counter.textContent = `${index + 1} / ${slides.length}`;
   progress.style.transform = `scaleX(${(index + 1) / slides.length})`;
   position.textContent = `Bewertung ${index + 1} von ${slides.length}`;
-  slides.forEach((slide, slideIndex) => {
-   const visible = (slideIndex - index + slides.length) % slides.length < visibleCount;
-   slide.setAttribute("aria-label", `${slideIndex + 1} von ${slides.length}`);
-   slide.setAttribute("aria-hidden", String(!visible));
-   slide.inert = !visible;
-   if (slideIndex === index) slide.setAttribute("aria-current", "true");
-   else slide.removeAttribute("aria-current");
+  // Jede Bewertung steht als Original und als Kopie im Band. Bedienbar und vorlesbar ist nur die Fassung im Bild.
+  [...track.children].forEach((card, cardIndex) => {
+   const visible = cardIndex >= currentIndex && cardIndex < currentIndex + visibleCount;
+   card.setAttribute("aria-hidden", String(!visible));
+   card.inert = !visible;
+   if (cardIndex === currentIndex) card.setAttribute("aria-current", "true");
+   else card.removeAttribute("aria-current");
   });
  }
 
+ // Knopf derselben Bewertung in der Fassung, die gerade im Bild ist.
+ function visibleButton(button) {
+  const label = button.closest(".review-quote").getAttribute("aria-label");
+  return [...track.children].find(card => !card.inert && card.getAttribute("aria-label") === label)?.querySelector("[data-review-read-full]");
+ }
+
  function settleLoop() {
+  const focusedButton = track.contains(document.activeElement) ? document.activeElement : null;
   if (currentIndex >= visibleCount + slides.length) {
    currentIndex -= slides.length;
    setTrackPosition(false);
@@ -145,6 +153,7 @@ document.querySelectorAll("[data-review-carousel]").forEach(carousel => {
   }
   transitioning = false;
   updateStatus();
+  if (focusedButton) visibleButton(focusedButton)?.focus();
  }
 
  function moveTo(index, animated = true) {
@@ -191,15 +200,11 @@ document.querySelectorAll("[data-review-carousel]").forEach(carousel => {
   clones = [];
   for (let index = slides.length - visibleCount; index < slides.length; index++) {
    const clone = slides[index].cloneNode(true);
-   clone.setAttribute("aria-hidden", "true");
-   clone.inert = true;
    clones.push(clone);
    track.prepend(clone);
   }
   for (let index = 0; index < visibleCount; index++) {
    const clone = slides[index].cloneNode(true);
-   clone.setAttribute("aria-hidden", "true");
-   clone.inert = true;
    clones.push(clone);
    track.append(clone);
   }
@@ -236,7 +241,10 @@ document.querySelectorAll("[data-review-carousel]").forEach(carousel => {
   autoplayButton.setAttribute("aria-label", userPaused ? "Automatischen Wechsel fortsetzen" : "Automatischen Wechsel pausieren");
   scheduleAutoplay();
  });
- carousel.querySelectorAll("[data-review-read-full]").forEach(button => button.addEventListener("click", () => openReview(button)));
+ track.addEventListener("click", event => {
+  const button = event.target.closest("[data-review-read-full]");
+  if (button) openReview(button);
+ });
  dialogClose.addEventListener("click", () => dialog.close());
  dialog.addEventListener("click", event => {
   if (event.target === dialog) dialog.close();
@@ -248,7 +256,7 @@ document.querySelectorAll("[data-review-carousel]").forEach(carousel => {
   }
  });
  dialog.addEventListener("close", () => {
-  if (dialogOpener?.isConnected) dialogOpener.focus();
+  if (dialogOpener) (visibleButton(dialogOpener) || viewport).focus();
   dialogOpener = null;
   addManualPause();
   scheduleAutoplay();
