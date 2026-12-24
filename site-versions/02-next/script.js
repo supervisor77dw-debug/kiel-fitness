@@ -479,32 +479,50 @@ if (contactForm) {
 (() => {
   const TAGE = { Montag: 1, Dienstag: 2, Mittwoch: 3, Donnerstag: 4, Freitag: 5, Samstag: 6, Sonntag: 7 };
   const jetzt = () => {
-    const t = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", weekday: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+    const t = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", weekday: "long", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
     const g = k => t.find(p => p.type === k)?.value;
-    return { tag: TAGE[g("weekday")], min: +g("hour") * 60 + +g("minute") };
+    return { tag: TAGE[g("weekday")], datum: `${g("year")}-${g("month")}-${g("day")}`, min: +g("hour") * 60 + +g("minute") };
   };
+  const folgetag = j => ({ tag: j.tag % 7 + 1, datum: new Date(Date.parse(j.datum) + 864e5).toISOString().slice(0, 10) });
   const bereich = dt => { const m = dt.textContent.trim().match(/^(\p{L}+)(?:[–-](\p{L}+))?/u); if (!m || !TAGE[m[1]]) return null; return [TAGE[m[1]], TAGE[m[2] || m[1]]]; };
   const spannen = dd => [...dd.textContent.matchAll(/(\d\d):(\d\d)[–-](\d\d):(\d\d)/g)].map(m => [+m[1] * 60 + +m[2], +m[3] * 60 + +m[4], `${m[3]}:${m[4]}`]);
   const heute = (a, j) => { for (const dt of a.querySelectorAll("dt")) { const b = bereich(dt); if (b && j.tag >= b[0] && j.tag <= b[1]) return { dt, dd: dt.nextElementSibling }; } return null; };
+  // Sonderoeffnungszeiten: Die bestaetigten Tage stehen sichtbar in der Liste "Feiertage" (data-tag) und gehen dem Wochenplan vor.
+  const sondertag = (grid, j) => { const dt = grid.querySelector(`[data-sondertage] dt[data-tag="${j.datum}"]`); return dt && { dt, dd: dt.nextElementSibling }; };
+  let markiert = "";
 
   function oeffnung() {
     const grid = document.querySelector("[data-v-hours]"); if (!grid) return;
     const j = jetzt();
-    const studio = grid.querySelector(".hours"), st = document.querySelector("[data-v-status]"), hs = studio && heute(studio, j);
+    // Vergangene Sondertage verschwinden, nach dem letzten auch die Bloecke; danach gilt wieder nur der Wochenplan.
+    for (const el of document.querySelectorAll("[data-sondertage] [data-tag]")) if (el.dataset.tag < j.datum) el.remove();
+    for (const el of document.querySelectorAll("[data-sondertage]")) if (!el.querySelector("[data-tag]")) el.remove();
+    const regel = [...grid.querySelectorAll(".hours:not([data-sondertage])")], plan = k => sondertag(grid, k) || (regel[0] ? heute(regel[0], k) : null);
+    const sonder = sondertag(grid, j), st = document.querySelector("[data-v-status]"), hs = plan(j);
     if (hs && st) {
       const offen = spannen(hs.dd).find(([a, b]) => j.min >= a && j.min < b), spaeter = spannen(hs.dd).find(([a]) => j.min < a);
       const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-      st.textContent = offen ? `Jetzt geöffnet bis ${offen[2]} Uhr` : spaeter ? `Heute ab ${hhmm(spaeter[0])} Uhr geöffnet` : "Heute bereits geschlossen";
+      const morgen = folgetag(j), naechster = (sonder || sondertag(grid, morgen)) && plan(morgen), danach = naechster && spannen(naechster.dd)[0];
+      const text = offen ? `Jetzt geöffnet bis ${offen[2]} Uhr` : spaeter ? `Heute ab ${hhmm(spaeter[0])} Uhr geöffnet` : "Heute bereits geschlossen" + (danach ? `, morgen ab ${hhmm(danach[0])} Uhr` : "");
+      if (st.textContent !== text) st.textContent = text;
       st.classList.toggle("offen", !!offen); st.hidden = false;
     }
-    for (const a of grid.querySelectorAll(".hours")) {
-      const h = heute(a, j); if (!h) continue;
+    if (markiert === j.datum) return;
+    markiert = j.datum;
+    for (const alt of grid.querySelectorAll(".v-heute-marke")) { alt.previousSibling?.remove(); alt.remove(); }
+    for (const el of grid.querySelectorAll(".v-heute")) el.classList.remove("v-heute");
+    // An Sondertagen ist nur die Studiozeit bestaetigt; die Wochenzeiten der anderen Bereiche bleiben stehen, aber ohne "heute".
+    for (const h of sonder ? [sonder] : regel.map(a => heute(a, j))) {
+      if (!h) continue;
       h.dt.classList.add("v-heute"); h.dd.classList.add("v-heute");
       const marke = document.createElement("span"); marke.className = "v-heute-marke"; marke.textContent = "heute"; h.dt.append(" ", marke);
     }
   }
 
 
-  const start = () => { oeffnung(); };
+  // Bleibt die Seite offen, stimmt die Anzeige weiter: zu jeder vollen Minute und bei der Rueckkehr zum Tab.
+  const start = () => { oeffnung(); setTimeout(start, 60000 - Date.now() % 60000 + 50); };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) oeffnung(); });
+  addEventListener("pageshow", e => { if (e.persisted) oeffnung(); });
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", start) : start();
 })();

@@ -26,6 +26,12 @@
 .auftakt .intro { max-width: 30rem; margin-top: 24px; color: #dfe6e8; font-size: clamp(1.06rem, 1.3vw, 1.25rem); line-height: 1.6; }
 .auftakt .eyebrow { margin-bottom: 18px; font-size: 16px; letter-spacing: 0; text-transform: none; }
 .auftakt .hero-address { color: #dfe6e8; font-size: 14px; }
+/* Sonderöffnungszeiten: unter der Adresse, am Telefon gleich unter dem Status. script.js entfernt vergangene Tage und am Ende die ganze Zeile */
+.auftakt .hero-address { max-width: none; }
+.auftakt .hero-feiertage { display: block; order: 1; flex: 0 0 100%; min-height: 0; line-height: 1.5; text-decoration: none; }
+.hero-feiertage strong { margin-right: 2px; color: var(--yellow); text-decoration: underline; text-underline-offset: 4px; }
+.hero-feiertage span { white-space: nowrap; }
+.hero-feiertage span:not(:last-child)::after { content: " ·"; }
 
 /* ---- Stellen im Foto: Der Ring sitzt auf dem echten Ort ---- */
 .punkt { position: absolute; z-index: 2; top: 0; left: 0; display: inline-flex; align-items: center; gap: 11px; min-height: 44px; padding: 0 17px 0 15px; border: 0; border-radius: 22px; background: rgba(7,23,32,.86); color: var(--white); font: inherit; font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; cursor: pointer; opacity: 0; visibility: hidden; transition: background-color .16s; }
@@ -90,10 +96,10 @@
 }
 /* Unten steht bis 900 px die feste Leiste „Probetraining / Anrufen“ */
 @media (max-width: 900px) { .auftakt { --leiste: calc(74px + env(safe-area-inset-bottom)); } .tafel-knoepfe [data-nur].primary { display: none; } }
-@media (max-width: 480px) { .schritte { justify-content: space-between; gap: 8px; } .tafel-knoepfe .button { flex: 1 1 auto; } }
+@media (max-width: 480px) { .auftakt .hero-feiertage { order: 0; } .schritte { justify-content: space-between; gap: 8px; } .tafel-knoepfe .button { flex: 1 1 auto; } }
 /* Kurze Telefone: Adresse und Status rutschen unter den Rand, beide Knöpfe bleiben im ersten Bildschirm */
 @media (max-aspect-ratio: 4/5) and (max-height: 740px) { .auftakt-text { min-height: calc(100svh + 50px); } .hero-kopf { --aus: 40px; } .hero-fuss { padding-top: 40px; } }
-@media (max-aspect-ratio: 4/5) and (max-height: 600px) { .hero-kopf { --aus: 28px; padding-top: calc(var(--header-offset, 72px) + 2px); } .auftakt h1 { font-size: clamp(1.7rem, 9.6vw, 2rem); } .auftakt .eyebrow { margin-bottom: 4px; } .auftakt .intro { margin-top: 8px; line-height: 1.4; } .hero-fuss { padding-top: 24px; } .auftakt .actions { gap: 8px; } }
+@media (max-aspect-ratio: 4/5) and (max-height: 600px) { .auftakt-text:has(.hero-feiertage) { gap: 14px; } .hero-kopf { --aus: 28px; padding-top: calc(var(--header-offset, 72px) + 2px); } .auftakt h1 { font-size: clamp(1.7rem, 9.6vw, 2rem); } .auftakt .eyebrow { margin-bottom: 4px; } .auftakt .intro { margin-top: 8px; line-height: 1.4; } .hero-fuss { padding-top: 24px; } .auftakt .actions { gap: 8px; } }
 /* Quer gehaltenes Telefon */
 @media (min-aspect-ratio: 4/5) and (max-height: 560px) {
   .auftakt-text { padding-block: 84px calc(var(--leiste) + 14px); }
@@ -240,6 +246,7 @@ body[data-page="index"] .hours { display: grid; grid-template-columns: var(--nam
 .hours h3 { font-size: 1.25rem; font-weight: 700; line-height: 1.5; }
 .hours dl { display: grid; grid-column: 2; grid-row: 1 / span 3; grid-template-columns: var(--tage) minmax(0, 1fr); gap: 12px 24px; align-content: start; align-items: center; margin: 0; }
 .hours dt { color: var(--muted); font-size: 1.0625rem; }
+.hours[data-sondertage] dt { white-space: nowrap; }
 .hours dd { margin: 0; font-size: 1.0625rem; font-weight: 400; text-align: left; font-variant-numeric: tabular-nums; }
 .hours > :is(.hours-note, .text-link) { grid-column: 1; margin: 0; min-height: 0; font-size: 1rem; }
 .hours > .text-link { display: block; width: fit-content; margin-top: 6px; line-height: 1.55; }
