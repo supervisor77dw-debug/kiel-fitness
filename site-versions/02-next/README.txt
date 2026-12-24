@@ -109,9 +109,14 @@ Rückenfitness verlinkt ausschließlich intern auf health.html#rueckenfitness.
 Rückbildung hat den stabilen lokalen Anker kurse.html#rueckbildung.
 
 Kursplan-PDF
-Die weiterhin freigegebene Fassung Mai 2026 ist als lokale, versionierte
-Ressource eingebunden. Der Build- und Medienaudit prüft auch PDF-Signatur,
-Pfadauflösung und Auslieferung.
+Bis 31.12.2026 gilt die freigegebene Fassung Mai 2026, ab 01.01.2027 der
+Kursplan Januar 2027 (erstellt mit der KIELS Mitglieder-App, Kurszeiten
+geprüft gegen die Vorlage des Studios). Beide sind lokale, versionierte
+Ressourcen. Zeilen mit data-gilt-bis blendet script.js nach diesem Tag aus
+(Europe/Berlin); ohne JavaScript bleiben sie mit ihrem Gültigkeitszeitraum
+sichtbar. Der Build- und Medienaudit prüft auch PDF-Signatur, Pfadauflösung
+und Auslieferung. Atem Yoga ist im Januar-Plan neu und hat noch keine eigene
+Kurskarte (Text und Bild fehlen).
 
 Zukunftsanforderung: Kursplan-Upload für Mitarbeiter – NICHT IMPLEMENTIERT
 Nur berechtigte Mitarbeiter sollen PDF-Pläne einfach austauschen können,

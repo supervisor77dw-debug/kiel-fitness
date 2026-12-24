@@ -446,6 +446,7 @@ body[data-page="kurse"] .page-hero { align-items: start; }
 .card-status { color: var(--yellow); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .course-grid .media-card p { font-size: 15px; }
 .course-jumps { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 28px; }
+.review-note p { margin: 0; max-width: none; }
 .review-note a { text-decoration: underline; text-underline-offset: 4px; color: var(--yellow); }
 .course-note { font-size: 13px !important; border-left: 2px solid var(--yellow); padding-left: 12px; }
 .contact-intro { padding-bottom: 0; }
@@ -1008,6 +1009,7 @@ body[data-page="kurse"] h2,
 body[data-page="kurse"] h3 { color: var(--light-text); }
 body[data-page="kurse"] .eyebrow,
 body[data-page="kurse"] .text-link,
+body[data-page="kurse"] .review-note a,
 body[data-page="kurse"] .course-note { color: var(--light-gold); }
 body[data-page="kurse"] .intro,
 body[data-page="kurse"] .intro-text,

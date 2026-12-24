@@ -509,8 +509,10 @@ if (contactForm) {
   let markiert = "";
 
   function oeffnung() {
-    const grid = document.querySelector("[data-v-hours]"); if (!grid) return;
     const j = jetzt();
+    // Angaben mit letztem Gueltigkeitstag (data-gilt-bis), z. B. der bisherige Kursplan, verschwinden danach von selbst.
+    for (const el of document.querySelectorAll("[data-gilt-bis]")) if (el.dataset.giltBis < j.datum) el.remove();
+    const grid = document.querySelector("[data-v-hours]"); if (!grid) return;
     // Vergangene Sondertage verschwinden, nach dem letzten auch die Bloecke; danach gilt wieder nur der Wochenplan.
     for (const el of document.querySelectorAll("[data-sondertage] [data-tag]")) if (el.dataset.tag < j.datum) el.remove();
     for (const el of document.querySelectorAll("[data-sondertage]")) if (!el.querySelector("[data-tag]")) el.remove();
