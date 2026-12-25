@@ -34,6 +34,7 @@ for (const entry of [...productiveSourceFiles(), "robots.txt", "sitemap.xml"]) {
   resources.add(reference.path);
  }
 }
+copy(path.join(next, "fehler", "404.html"), path.join(staticRoot, "404.html"), "404.html");
 for (const relative of resources) {
  const own = path.join(next, relative);
  const source = fs.existsSync(own) ? own : path.join(shared, relative);
@@ -53,17 +54,31 @@ module.exports = (req, res) => serveContact(req, res, { handler, maxBytes: MAX_B
 `);
 // Formulardaten nur in Frankfurt verarbeiten (Standard waere iad1/USA).
 fs.writeFileSync(path.join(contactFunctionRoot, ".vc-config.json"), JSON.stringify({ runtime: "nodejs22.x", handler: "entry.cjs", launcherType: "Nodejs", maxDuration: 15, regions: ["fra1"] }, null, 2));
+// Schutzkopfzeilen fuer jede Antwort. Die Website laedt nichts von fremden Servern und braucht weder Inline-Skripte noch Inline-Stile;
+// data: ist fuer die Symbole im Stylesheet noetig. PDF bleiben ohne Inhaltsregel, damit jeder Browser sie im eigenen Betrachter zeigt.
+const protectiveHeaders = {
+ "X-Content-Type-Options": "nosniff",
+ "Referrer-Policy": "strict-origin-when-cross-origin",
+ "X-Frame-Options": "SAMEORIGIN",
+ "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+};
+const contentSecurityPolicy = "default-src 'self'; img-src 'self' data:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'";
 fs.writeFileSync(path.join(output, "config.json"), JSON.stringify({
  version: 3,
  routes: [
   // Nur die offizielle Domain darf indexiert werden; Vorschau- und vercel.app-Hosts erhalten noindex.
   { src: "/(.*)", missing: [{ type: "host", value: "www.kiel-fitness.de" }], headers: { "X-Robots-Tag": "noindex, nofollow" }, continue: true },
+  { src: "/(.*)", headers: protectiveHeaders, continue: true },
+  { src: "^(?!.*\\.pdf$).*$", headers: { "Content-Security-Policy": contentSecurityPolicy }, continue: true },
   { src: "/(.*)", has: [{ type: "host", value: "kiel-fitness.de" }], status: 301, headers: { Location: "https://www.kiel-fitness.de/$1" } },
   // Bisherige Wix-Pfade (pages-sitemap.xml, Stand 2026-11-01) dauerhaft auf die neuen Seiten.
   { src: "^/(kontakt|agbs|kurse|fitness|health|impressum|wellness|datenschutz)/?$", status: 301, headers: { Location: "/$1.html" } },
   { src: "/api/contact", dest: "/api/contact" },
   { handle: "filesystem" },
-  { src: "/", dest: "/index.html" }
+  { src: "/", dest: "/index.html" },
+  // Unbekannte Adressen: eigene Fehlerseite mit Status 404 (Regel wie im Vercel-Standard fuer 404.html).
+  { handle: "error" },
+  { status: 404, src: "^(?!/api).*$", dest: "/404.html" }
  ]
 }, null, 2));
 fs.writeFileSync(path.join(output, "staging-manifest.json"), JSON.stringify({

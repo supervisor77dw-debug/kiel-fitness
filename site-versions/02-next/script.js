@@ -411,15 +411,17 @@ if (contactForm) {
   if (!["http:", "https:"].includes(url.protocol)) return null;
   return url.origin + url.pathname;
  };
+ // Kampagnen-Angaben stehen im Link, nicht im Formular: auf die Grenzen des Servers kuerzen, damit sie keine Anfrage verhindern.
+ const campaignValue = (name, max) => contextUrl.searchParams.get(name)?.replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, max) || null;
  const attribution = {
   leadSource: null, leadSourceDetail: null,
-  utmSource: contextUrl.searchParams.get("utm_source"),
-  utmMedium: contextUrl.searchParams.get("utm_medium"),
-  utmCampaign: contextUrl.searchParams.get("utm_campaign"),
-  utmContent: contextUrl.searchParams.get("utm_content"),
-  utmTerm: contextUrl.searchParams.get("utm_term"),
+  utmSource: campaignValue("utm_source", 250),
+  utmMedium: campaignValue("utm_medium", 250),
+  utmCampaign: campaignValue("utm_campaign", 250),
+  utmContent: campaignValue("utm_content", 250),
+  utmTerm: campaignValue("utm_term", 250),
   landingPage: cleanPageUrl(location.href), referrer: cleanPageUrl(document.referrer),
-  gclid: contextUrl.searchParams.get("gclid"), fbclid: contextUrl.searchParams.get("fbclid")
+  gclid: campaignValue("gclid", 512), fbclid: campaignValue("fbclid", 512)
  };
  let pendingSubmission = null;
  const setStatus = message => {

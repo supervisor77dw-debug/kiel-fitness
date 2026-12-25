@@ -54,8 +54,9 @@
     };
 
     attributionKeys.forEach((field) => {
-      const value = params.get(paramsByField[field]);
-      attribution[field] = value ? value.slice(0, 500) : null;
+      // Auf die Grenzen des Servers kuerzen, damit Angaben aus dem Link keine Anfrage verhindern.
+      const value = params.get(paramsByField[field])?.replace(/[\u0000-\u001f\u007f]/g, " ");
+      attribution[field] = value ? value.slice(0, field.startsWith("utm") ? 250 : 512) : null;
     });
     return attribution;
   }
@@ -93,18 +94,13 @@
   document.querySelectorAll("[data-firm-fitness-form]").forEach((form) => {
     const button = form.querySelector('button[type="submit"]');
     const status = form.querySelector('[role="status"]');
-    const callback = form.querySelector('input[name="callbackRequested"]');
-    const phone = form.querySelector('input[name="phone"]');
     const initialButtonText = button ? button.textContent : "";
     let pendingSubmission = null;
 
-    if (callback && phone) {
-      const syncCallbackRequirement = () => {
-        phone.required = callback.checked;
-      };
-      callback.addEventListener("change", syncCallbackRequirement);
-      syncCallbackRequirement();
-    }
+    form.addEventListener("input", (event) => {
+      event.target.setCustomValidity("");
+      event.target.removeAttribute("aria-invalid");
+    });
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -144,7 +140,6 @@
         if (confirmed) {
           form.reset();
           pendingSubmission = null;
-          if (callback && phone) phone.required = callback.checked;
           if (status) status.textContent = result.message;
         } else if (status) {
           status.textContent = typeof result?.message === "string"
@@ -152,6 +147,12 @@
             : "Die Anfrage konnte nicht bestätigt werden. Deine Eingaben bleiben erhalten. Bitte kontaktiere KIELS telefonisch oder per E-Mail.";
         }
         if (status) status.focus();
+        const invalid = Array.from(form.elements).find((field) => field.type !== "hidden" && typeof result?.errors?.[field.name] === "string");
+        if (invalid) {
+          invalid.setCustomValidity(result.errors[invalid.name]);
+          invalid.setAttribute("aria-invalid", "true");
+          invalid.reportValidity();
+        }
       } catch (_error) {
         if (status) {
           status.textContent = "Die Anfrage konnte nicht gesendet werden. Deine Eingaben bleiben erhalten. Bitte kontaktiere KIELS direkt.";
@@ -166,6 +167,7 @@
         }
       }
     });
+    if (button) button.disabled = false;
   });
 
   const copyButton = document.querySelector("[data-copy-recommendation]");

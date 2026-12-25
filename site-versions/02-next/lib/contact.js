@@ -11,6 +11,13 @@ const ATTRIBUTION_LIMITS = {
  landingPage: 2048, referrer: 2048, gclid: 512, fbclid: 512
 };
 
+// Internationale Ziffernfolge ohne "+". Eine Vorwahl-Null nach der Landesvorwahl gehoert nicht dazu: +49 (0)431 ... und +49 0431 ... sind +49 431 ...
+function internationalDigits(phone) {
+ const digits = phone.replace("(0)", "").replace(/\D/g, "");
+ const international = phone.startsWith("+") ? digits : phone.startsWith("00") ? digits.slice(2) : "49" + digits.replace(/^0/, "");
+ return international.replace(/^490+/, "49");
+}
+
 function validateContact(input) {
  if (!input || typeof input !== "object" || Array.isArray(input)) {
   return { valid: false, errors: {} };
@@ -35,7 +42,7 @@ function validateContact(input) {
  const message = text("message", 5000);
  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "Bitte gib eine g\u00fcltige E-Mail-Adresse ein.";
  const digits = phone.replace(/\D/g, "");
- const normalizedDigits = phone.startsWith("+") ? digits : phone.startsWith("00") ? digits.slice(2) : "49" + digits.replace(/^0/, "");
+ const normalizedDigits = internationalDigits(phone);
  if (!/^\+?[0-9 ()/.\-]+$/.test(phone) || digits.length < 6 || normalizedDigits.length > 15 || normalizedDigits.length < 7 || normalizedDigits[0] === "0") {
   errors.phone = "Bitte gib eine g\u00fcltige Telefonnummer ein.";
  }
@@ -106,7 +113,7 @@ function validateChildcareRequest(input) {
  const message = text("message", 2000, false);
  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "Bitte gib eine gültige E-Mail-Adresse ein.";
  const digits = phone.replace(/\D/g, "");
- const normalizedDigits = phone.startsWith("+") ? digits : phone.startsWith("00") ? digits.slice(2) : "49" + digits.replace(/^0/, "");
+ const normalizedDigits = internationalDigits(phone);
  if (!/^\+?[0-9 ()/.\-]+$/.test(phone) || digits.length < 6 || normalizedDigits.length > 15 || normalizedDigits.length < 7 || normalizedDigits[0] === "0") {
   errors.phone = "Bitte gib eine gültige Telefonnummer ein.";
  }
@@ -195,7 +202,7 @@ function validateFirmFitnessRequest(input) {
  if (!phone) errors.phone = "Bitte gib eine Telefonnummer an, damit wir dich zurückrufen können.";
  else {
   const digits = phone.replace(/\D/g, "");
-  const normalized = phone.startsWith("+") ? digits : phone.startsWith("00") ? digits.slice(2) : "49" + digits.replace(/^0/, "");
+  const normalized = internationalDigits(phone);
   if (!/^\+?[0-9 ()/.\-]+$/.test(phone) || digits.length < 6 || normalized.length > 15 || normalized.length < 7 || normalized[0] === "0") errors.phone = "Bitte gib eine gültige Telefonnummer ein.";
  }
  const employeeSize = input.employeeSize ?? "";
@@ -242,8 +249,7 @@ function validateFirmFitnessRequest(input) {
   errors.submissionId = "Bitte lade die Seite erneut.";
  }
  if (Object.keys(errors).length) return { valid: false, errors };
- const digits = phone.replace(/\D/g, "");
- const normalizedDigits = phone ? phone.startsWith("+") ? digits : phone.startsWith("00") ? digits.slice(2) : "49" + digits.replace(/^0/, "") : "";
+ const normalizedDigits = phone ? internationalDigits(phone) : "";
  return {
   valid: true,
   lead: {
